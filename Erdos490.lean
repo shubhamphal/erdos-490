@@ -6713,7 +6713,7 @@ private lemma fG {d0 dN e1 Y W L b0 : ℝ} {D M0 J S : ℕ} {p : ℕ → ℕ} {u
  · have q:=(kL ((le_inv_mul_iff₀ dn).mpr
      (by linarith : dN*(JA-2*e1)≤_))
     (inv_nonneg.mpr lp.le)).trans (cd hUA (su AL _) vl hvl Ab Am)
-   rw[Set.image_iUnion₂,Set.iUnion₂_congr fun _ _=>io ..] at q;convert q using 2;· rfl
+   rw[Set.image_iUnion₂,Set.iUnion₂_congr fun _ _=>io ..] at q;convert q using 2
    ext;simp
  · obtain⟨hIU,Bs⟩:=Ba (th/lm) (div_pos hth lp) ((div_le_iff₀ lp).mpr (by linarith))
    have q:=(kL ((le_inv_mul_iff₀ dn).mpr Bs)
