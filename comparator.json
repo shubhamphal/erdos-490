@@ -1,0 +1,22 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos490.szemeredi_upper_bound",
+    "Erdos490.erdos_490_upper_bound",
+    "Erdos490.uniform_prime_separation",
+    "Erdos490.uniform_sepYK_reduction",
+    "Erdos490.smoothVarK_mono_K",
+    "Erdos490.smoothVarK_lower_bound_256",
+    "Erdos490.smoothVarK_lower_bound_2048",
+    "Erdos490.smoothVar_le_liminf",
+    "Erdos490.erdos_490.variants.limit",
+    "Erdos490.erdos_490_limit_bounds"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

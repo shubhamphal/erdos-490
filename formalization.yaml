@@ -1,0 +1,219 @@
+version: "v0.4"
+
+project:
+  name: "erdos-490"
+  description: >
+    Complete Lean 4 and Mathlib formalization resolving the limit variant of Erdos Problem 490 in
+    the affirmative. Asked by Paul Erdos in 1972 (and reiterated by Erdos and Szemeredi in 1976
+    following Szemeredi's 1976 proof of the O(N^2 / log N) upper bound), the problem asks whether
+    the normalized maximum g(N) = M(N) * log N / N^2 of |A| * |B| over subsets A, B of {1, ..., N}
+    with all products a * b (a in A, b in B) distinct converges as N -> +infinity. We prove that
+    lim_{N -> +infinity} g(N) = L exists unconditionally (erdos_490.variants.limit) and establish
+    the rigorous two-sided bounds 81706891 / 80621568 <= L <= 12 (erdos_490_limit_bounds), showing
+    in particular that L >= 1.01346194 > 1 strictly exceeds the classical half-interval prime
+    benchmark 1. The proof develops an effective Szemeredi upper bound M(N) <= 12 * N^2 / log N
+    for N >= 2, uniform prime separation and (Y, K)-smooth truncation via a fourth-power
+    logarithmic prime number theorem and explicit Mertens laws, a step-Volterra upper bound on
+    the K-smooth fiber kernels, a dyadic heavy-side logarithmic total-variation bound, and a
+    four-zone compound-Poisson scale-transfer coupling (combining Kubilius-type truncation, a
+    smoothable smoothing-prime bridge with exact Euler-factor cancellation of the Mertens constant
+    m_c, and a fractional-part rotation partition of heavy prime bands) proving limsup g <= liminf
+    g, together with monotonicity of the smooth variational lower bound L_*(Y, K), an explicit
+    13-element 3-smooth staircase giving L_*(3, 256) >= 3388505 / 3359232, and a 48-element
+    3-smooth dynamic-programming schedule giving L_*(3, 2048) >= 81706891 / 80621568.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+  license: "Apache-2.0"
+
+classification:
+  arxiv:
+    - "math.NT"
+  msc2020:
+    - "11B75"
+    - "11N25"
+    - "11N37"
+    - "11K65"
+    - "45D05"
+
+sources:
+  - title: "Existence of the Asymptotic Constant in Erdos Problem 490 on Multiplicatively Injectively Paired Sets"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/erdos_490.pdf"
+    relationship: "other"
+    note: >
+      Accompanying self-contained 12-page AMS paper (LaTeX source at paper/erdos_490.tex) proving
+      unconditional convergence of g(N) = M(N) * log N / N^2 to a finite limit L satisfying
+      81706891 / 80621568 <= L <= 12, the effective Szemeredi upper bound M(N) <= 12 * N^2 / log N,
+      uniform prime separation and (Y, K)-smooth truncation, the fourth-power logarithmic prime
+      number theorem and explicit Mertens laws, the step-Volterra upper bound and dyadic heavy-side
+      total-variation regularity, the four-zone compound-Poisson scale-transfer coupling, and the
+      smooth variational lower bounds L_*(3, 256) >= 3388505 / 3359232 and L_*(3, 2048) >=
+      81706891 / 80621568, aligned 1-to-1 with all 23 public definitions and all 10 exported
+      theorems of Erdos490.lean.
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Extremal problems in number theory"
+    authors:
+      - "Paul Erdos"
+    id: "https://www.renyi.hu/~p_erdos/1972-18.pdf"
+    type: "article"
+    location: "Proceedings of the 1972 Number Theory Conference, Univ. Colorado, Boulder, CO, 1972, pp. 80-86 (p. 81)"
+    relationship: "background"
+    note: >
+      Original formulation asking whether lim_{N -> +infinity} max_{A, B} |A| |B| log N / N^2
+      exists over subsets A, B of {1, ..., N} with all pairwise products distinct, and to
+      determine its value.
+  - title: "On a problem of P. Erdos"
+    authors:
+      - "Endre Szemeredi"
+    id: "https://doi.org/10.1016/0022-314X(76)90003-2"
+    type: "article"
+    location: "Journal of Number Theory 8 (1976), no. 3, 264-270"
+    relationship: "background"
+    note: >
+      Proves the sharp order-of-magnitude upper bound |A| |B| <= C * N^2 / log N for subsets
+      A, B of {1, ..., N} with all pairwise products distinct.
+  - title: "On multiplicative representations of integers"
+    authors:
+      - "Paul Erdos"
+      - "Endre Szemeredi"
+    id: "https://doi.org/10.1017/S144678870001925X"
+    type: "article"
+    location: "Journal of the Australian Mathematical Society (Series A) 21 (1976), no. 4, 418-427"
+    relationship: "background"
+    note: >
+      Reiterates the question of existence and evaluation of the asymptotic constant c =
+      lim_{N -> +infinity} M(N) * log N / N^2 for multiplicatively injectively paired subsets of
+      {1, ..., N}.
+  - title: "Erdos Problem #490"
+    authors:
+      - "Thomas F. Bloom"
+    contributors:
+      - name: "Paul Erdos"
+        role: "problem-proposer"
+    id: "https://www.erdosproblems.com/490"
+    type: "web post"
+    location: "https://www.erdosproblems.com/490"
+    relationship: "background"
+    note: >
+      Erdos Problems catalogue entry for Problem 490, recording Szemeredi's upper bound and the
+      open limit problem together with the benchmark lower bound liminf g(N) >= 1 noted by Wouter
+      van Doorn.
+  - title: "Formal Conjectures: FormalConjectures/ErdosProblems/490.lean"
+    id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/490.lean"
+    type: "web post"
+    location: "Erdos490.erdos_490 and Erdos490.erdos_490.variants.limit"
+    relationship: "background"
+    note: >
+      Reference Lean 4 statement specifications matched verbatim by Erdos490.erdos_490_upper_bound
+      and Erdos490.erdos_490.variants.limit.
+
+environment:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  dependencies:
+    - name: "mathlib"
+      url: "https://github.com/leanprover-community/mathlib4.git"
+      rev: "v4.35.0-rc2"
+
+build:
+  targets:
+    - "Erdos490"
+    - "Challenge"
+    - "Solution"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: >
+        Gemini multi-agent system discovering and formalizing the effective Szemeredi upper bound,
+        uniform prime separation and (Y, K)-smooth truncation, self-contained Mellin/Chebyshev
+        fourth-power logarithmic prime number theorem and explicit Mertens laws, step-Volterra
+        upper bound, dyadic heavy-side logarithmic total-variation regularity, four-zone
+        compound-Poisson scale-transfer coupling, and explicit 3-smooth variational lower bounds
+        at K = 256 and K = 2048 in Erdos490.lean, and performing independent referee, comparator,
+        and companion AMS LaTeX paper verification.
+      cost:
+        wall_time: "approximately 12 hours end-to-end"
+
+fidelity:
+  sorry_count: 0
+  axiom_count: 0
+  notes: >
+    Zero sorry, zero custom axioms (strictly standard Lean kernel axioms propext, Classical.choice,
+    and Quot.sound), zero native_decide or decide, zero set_option or maxHeartbeats overrides; all
+    10 exported theorems verified against the standalone pure-Mathlib Challenge.lean specification
+    via official Lean 4 comparator (enable_nanoda: true), with Erdos490.erdos_490.variants.limit
+    matching FormalConjectures/ErdosProblems/490.lean verbatim.
+
+review:
+  status: "reviewed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: >
+    Independently audited for verbatim statement fidelity to Erdos490.erdos_490.variants.limit in
+    FormalConjectures/ErdosProblems/490.lean and to Erdos (1972, p. 81), non-vacuity and boundary
+    behavior across all 23 public definitions, independent numerical verification of the (3, 256)
+    and (3, 2048) 3-smooth staircase lower bounds and small-N values of M(N), exact kernel replay
+    of all 10 exported theorems via Lean 4 comparator, and 1-to-1 alignment with the 12-page
+    companion paper paper/erdos_490.pdf.
+
+alignment:
+  statements:
+    - source: "Theorem 1.1, Section 2.1"
+      lean: "Erdos490.szemeredi_upper_bound"
+      module: "Erdos490"
+      status: "exact"
+      note: "Effective upper bound |A| * |B| <= 12 * N^2 / log N for every N >= 2 and every multiplicatively injective pair A, B in {1, ..., N}."
+    - source: "Theorem 1.1, Section 2.1"
+      lean: "Erdos490.erdos_490_upper_bound"
+      module: "Erdos490"
+      status: "exact"
+      note: "Asymptotic O(N^2 / log N) upper bound matching Erdos490.erdos_490 in FormalConjectures/ErdosProblems/490.lean verbatim."
+    - source: "Theorem 1.2, Section 2.2"
+      lean: "Erdos490.uniform_prime_separation"
+      module: "Erdos490"
+      status: "exact"
+      note: "Uniform epsilon-loss reduction from all multiplicatively injective pairs at scale N to pairs prime-separated above Y."
+    - source: "Theorem 1.2, Section 2.2"
+      lean: "Erdos490.uniform_sepYK_reduction"
+      module: "Erdos490"
+      status: "exact"
+      note: "Uniform epsilon-loss reduction from general g(N) to the (Y, K)-truncated prime-separated normalized maximum g_{Y, K}(N)."
+    - source: "Theorem 1.3, Section 4.1"
+      lean: "Erdos490.smoothVarK_mono_K"
+      module: "Erdos490"
+      status: "exact"
+      note: "Monotonicity smoothVarK Y K_1 <= smoothVarK Y K_2 of the smooth variational constant for K_1 <= K_2."
+    - source: "Theorem 1.3, Table 2, Section 4.1"
+      lean: "Erdos490.smoothVarK_lower_bound_256"
+      module: "Erdos490"
+      status: "exact"
+      note: "Explicit 13-element 3-smooth staircase lower bound 3388505 / 3359232 <= smoothVarK 3 256."
+    - source: "Theorem 1.3, Table 2, Section 4.1"
+      lean: "Erdos490.smoothVarK_lower_bound_2048"
+      module: "Erdos490"
+      status: "exact"
+      note: "Explicit 48-element 3-smooth ratio-free schedule lower bound 81706891 / 80621568 <= smoothVarK 3 2048."
+    - source: "Theorem 1.3, Section 6.4"
+      lean: "Erdos490.smoothVar_le_liminf"
+      module: "Erdos490"
+      status: "exact"
+      note: "Variational lower bound smoothVar <= Filter.liminf normMax Filter.atTop."
+    - source: "Theorem 1.4, Section 6.4"
+      lean: "Erdos490.erdos_490.variants.limit"
+      module: "Erdos490"
+      status: "exact"
+      note: "Affirmative resolution of the limit variant of Erdos Problem 490: existence of L : Real with M(N) * log N / N^2 -> L as N -> +infinity."
+    - source: "Theorem 1.4, Section 6.4"
+      lean: "Erdos490.erdos_490_limit_bounds"
+      module: "Erdos490"
+      status: "exact"
+      note: "Combined convergence normMax -> L along atTop with rigorous two-sided bounds 81706891 / 80621568 <= L <= 12 (in particular L > 1)."

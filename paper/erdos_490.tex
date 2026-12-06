@@ -1,0 +1,990 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\textwidth}{6.1in}
+\setlength{\textheight}{8.6in}
+\setlength{\oddsidemargin}{0.2in}
+\setlength{\evensidemargin}{0.2in}
+\setlength{\topmargin}{0.0in}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cG}{\mathcal{G}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\leandecl}[1]{\texttt{\detokenize{#1}}}
+
+\title[Asymptotic Limit for Multiplicatively Sidon Product Sets]{Existence of the Asymptotic Limit for Multiplicatively Sidon Product Sets}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11B75, 11N25; Secondary 11N37, 11K65, 45D05}
+\keywords{Multiplicative Sidon sets, distinct products, Erdos Problem 490,
+smooth numbers, Mertens theorem, Volterra integral equations,
+Turan--Kubilius inequality, compound Poisson approximation, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+For each positive integer $N$, let $M(N)$ denote the maximum of
+$\lvert A\rvert \lvert B\rvert$ over all pairs of subsets
+$A, B \subseteq \{1, \dots, N\}$ such that the products $a b$ with $a \in A$
+and $b \in B$ are pairwise distinct. Answering a 1972 problem of Erd\H{o}s
+(the limit variant of Erd\H{o}s Problem~490) in the affirmative, we prove that
+the normalized sequence $M(N) (\log N) / N^2$ converges to a finite positive
+limit $L$ as $N \to \infty$, and that $L > 1$. Specifically,
+$L \ge L_* \ge 81706891 / 80621568 > 1.013461$, where $L_*$ is an explicit
+smooth variational constant defined over finite-mesh prime-separated smooth
+profiles, disproving an earlier conjecture that the limit equals $1$. The
+proof combines an effective form of Szemer\'edi's upper bound with uniform
+prime-separation and Abel-summation reductions, fourth-power logarithmic error
+estimates for Chebyshev and Mertens prime sums, a coarsened-mesh step-function
+Volterra upper bound, heavy-side logarithmic total-variation regularity via
+Fourier inversion and Tur\'an--Kubilius variance bounds, and a four-zone
+compound-Poisson scale-transfer theorem with quadratic-irrational rotation
+prime allocation that eliminates oscillation across scales. All definitions,
+theorems, and explicit rational bounds are formally verified in Lean~4 over
+Mathlib using only the standard foundational axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+For a positive integer $N$, call a pair $(A, B)$ of finite subsets
+$A, B \subseteq \{1, \dots, N\}$ \emph{admissible} if multiplication is
+injective on $A \times B$: whenever $a_1, a_2 \in A$ and $b_1, b_2 \in B$
+satisfy $a_1 b_1 = a_2 b_2$, one has $a_1 = a_2$ and $b_1 = b_2$
+(\leandecl{IsProdInj}, \leandecl{IsAdm}). Define the extremal product function
+(\leandecl{maxProd})
+\begin{equation}\label{eq:MN}
+  M(N) := \sup \bigl\{ \lvert A\rvert \lvert B\rvert :
+    A, B \subseteq \{1, \dots, N\},\; (A, B) \text{ admissible} \bigr\}
+\end{equation}
+and its normalized density (\leandecl{normProd})
+\[
+  g(N) := \frac{M(N) \log N}{N^2}.
+\]
+
+In 1972, Erd\H{o}s~\cite[p.~81]{Erd72} asked for the asymptotic behavior of
+$M(N)$, specifically raising the question of whether $\lim_{N \to \infty} g(N)$
+exists and what its value is. Taking $A = \{1, \dots, \lfloor N / 2\rfloor\}$
+and letting $B$ be the set of primes in $(N / 2, N]$ gives
+$M(N) \ge (\frac{1}{4} + o(1)) N^2 / \log N$; more generally, for fixed
+$\tau \in (0, 1)$, letting $B$ consist of the primes in $(\tau N, N]$ and
+letting $A$ consist of all integers in $\{1, \dots, N\}$ divisible by no prime
+in $B$ (removing at most $N \sum_{\tau N < p \le N} p^{-1} = o(N)$ integers)
+and then sending $\tau \to 0^+$ yields $\liminf_{N \to \infty} g(N) \ge 1$. In
+1976, Szemer\'edi~\cite{Sze76} proved the matching order-of-magnitude upper
+bound $M(N) \ll N^2 / \log N$, and in the same year Erd\H{o}s and
+Szemer\'edi~\cite{ES76} reiterated the question of whether
+$\lim_{N \to \infty} g(N)$ exists and conjectured that the limit equals $1$.
+The convergence question is recorded as the open limit variant of Erd\H{o}s
+Problem~490 in Bloom's problem list~\cite{Blo26}, and exact values of $M(N)$
+for $1 \le N \le 39$ were computed by Kitamura~\cite{Kit26}. In a comment of
+September~7, 2026 documented on~\cite{Blo26}, Wouter van Doorn exhibited a
+construction using the small primes $3$ and $5$ showing that
+$\liminf_{N \to \infty} g(N) \ge 1 + 592 / 121875 = 122467 / 121875 > 1.004857$,
+refuting the conjecture that the limit equals $1$, and noted computer-found
+constructions slightly above $1.06$, while leaving open whether
+$\lim_{N \to \infty} g(N)$ exists.
+
+Unlike additive extremal functions, $M(N)$ obeys no direct submultiplicativity
+or superadditivity law between distinct scales $N$ and $N'$. For a
+prime-separated pair $(A, B)$ in which each prime $p \in (Y, N]$ is assigned
+to at most one of $A$ and $B$, the cardinalities of the induced rough-prime
+semigroups in $[1, N / m]$ and $[1, N / l]$ depend on the full distribution of
+normalized logarithms $(\log p) / \log N \in (0, 1]$, which may vary
+arbitrarily with $N$ across both the light regime $p \le N^{\delta}$ (where
+integers accumulate unboundedly many prime factors) and the heavy regime
+$p > N^{\delta}$ (where boundedly many prime factors interact via a Volterra
+integral convolution). The heart of our argument is a uniform quantitative
+scale-transfer theorem proving that the multiplicative density factor $\kappa$
+attained by \emph{any} partition of the primes in $(Y, N]$ at a sufficiently
+large source scale $N$ can be reproduced asymptotically from below at
+\emph{every} sufficiently large target scale $N' \ge N_2(Y, K, \varepsilon)$,
+simultaneously across all cofactor indices $1 \le m, l \le K$.
+
+To formulate our main theorems, for real $W$ and $Y$ let $\cP(W)$ denote the
+finite set of primes $p \le W$ (\leandecl{primesLe}), let $\cP(Y, W)$ denote
+the set of primes $p$ with $Y < p \le W$ (\leandecl{primesIoc}), and define
+the Mertens product and inverse Euler product (\leandecl{mertensProd},
+\leandecl{eulerFactor}) by
+\[
+  P_W := \prod_{p \in \cP(W)} \Bigl(1 - \frac{1}{p}\Bigr), \qquad
+  E(Q) := \prod_{p \in Q} \Bigl(1 - \frac{1}{p}\Bigr)^{-1}.
+\]
+Let $\cS_W(x)$ denote the set of positive integers $n \le x$ all of whose
+prime factors are at most $W$ (\leandecl{smoothLe}). For a finite set of
+primes $Q$, write $\langle Q\rangle$ for the multiplicative semigroup of
+positive integers whose prime factors all lie in $Q$
+(\leandecl{IsInSemigroup}), and let $\cG_Q(X) = \langle Q\rangle \cap [1, X]$
+(\leandecl{semigroupLe}) have cardinality $\Phi_Q(X) := \lvert \cG_Q(X)\rvert$
+(\leandecl{semigroupCount}). For integers $K \ge 1$ and $1 \le m \le K$,
+define the telescoping Abel weight (\leandecl{abelWeight})
+\begin{equation}\label{eq:abel}
+  w_m^{(K)} := \begin{cases}
+    \dfrac{1}{m} - \dfrac{1}{m + 1} & \text{if } 1 \le m < K, \\[8pt]
+    \dfrac{1}{K} & \text{if } m = K.
+  \end{cases}
+\end{equation}
+A pair of families $U, V : \{1, \dots, K\} \to \cP_{\mathrm{fin}}(\NN)$ is a
+\emph{$(Y, K)$-smooth profile} (\leandecl{IsSmoothProfile}) if
+$U_m \subseteq \cS_Y(m)$ for all $1 \le m \le K$, $V_l \subseteq \cS_Y(l)$ for
+all $1 \le l \le K$, and $(U_m, V_l)$ is product-injective for every
+$(m, l) \in \{1, \dots, K\}^2$. Define the finite-mesh and global smooth
+variational constants (\leandecl{smoothVarK}, \leandecl{smoothVar}) by
+\[
+  L_*(Y, K) := \sup_{(U, V)} P_Y
+    \Bigl(\sum_{m = 1}^K w_m^{(K)} \lvert U_m\rvert\Bigr)
+    \Bigl(\sum_{l = 1}^K w_l^{(K)} \lvert V_l\rvert\Bigr), \qquad
+  L_* := \sup_{\substack{Y \ge 2 \\ K \ge 1}} L_*(Y, K),
+\]
+where $(U, V)$ ranges over all $(Y, K)$-smooth profiles.
+
+\begin{theorem}[Effective Szemer\'edi upper bound]\label{thm:upper}
+For every integer $N \ge 2$, one has
+$M(N) \le 11000000 \, N^2 / \log N$. Consequently, there exists $C \in \RR$
+such that eventually for all $N \in \NN$ and every admissible pair $(A, B)$ in
+$\{1, \dots, N\}$, one has
+$\lvert A\rvert \lvert B\rvert \le C N^2 / \log N$.
+\end{theorem}
+
+\begin{theorem}[Uniform prime separation and smooth truncation]\label{thm:sep}
+For every real $Y \ge 10000$, every integer
+$N \ge \max(\lceil e^{11000}\rceil, \lceil \exp(Y^{1 / 3})\rceil)$, and every
+admissible pair $(A, B)$ at scale $N$, there exists an admissible subpair
+$A' \subseteq A$, $B' \subseteq B$ sharing no prime divisor $p > Y$ such that
+\[
+  \frac{(\lvert A\rvert \lvert B\rvert - \lvert A'\rvert \lvert B'\rvert)
+    \log N}{N^2}
+  \le \frac{220000000}{Y^{1 / 3} \sqrt{\log Y}}.
+\]
+Moreover, for every $\eta > 0$ there exists $Y_0 \ge 10000$ such that for
+every $Y \ge Y_0$ there exist integers $K_0 \ge 1$ and $N_0 \ge 0$ with the
+property that every admissible pair $(A, B)$ at scale $N \ge N_0$ contains an
+admissible subpair $A' \subseteq A$, $B' \subseteq B$ sharing no prime divisor
+$p > Y$, having all $Y$-smooth parts at most $K_0$, and satisfying
+$(\lvert A\rvert \lvert B\rvert - \lvert A'\rvert \lvert B'\rvert) (\log N) /
+N^2 \le \eta$.
+\end{theorem}
+
+\begin{theorem}[Monotonicity and explicit smooth variational
+  bounds]\label{thm:smooth}
+For every real $Y \ge 2$ and all integers $1 \le K_1 \le K_2$, one has
+$L_*(Y, K_1) \le L_*(Y, K_2)$. Using only the primes $2$ and $3$,
+\[
+  L_*(3, 256) \ge \frac{3388505}{3359232} > 1.008714, \qquad
+  L_*(3, 2048) \ge \frac{81706891}{80621568} > 1.013461.
+\]
+Furthermore, $L_* \le \liminf_{N \to \infty} g(N)$.
+\end{theorem}
+
+\begin{theorem}[Existence and two-sided bounds for the Erd\H{o}s~490
+  limit]\label{thm:limit}
+There exists $L \in \RR$ such that
+$g(N) = M(N) (\log N) / N^2 \to L$ as $N \to \infty$. The limit satisfies
+\[
+  \frac{81706891}{80621568} \le L_* \le L \le 11000000.
+\]
+\end{theorem}
+
+Theorem~\ref{thm:limit} resolves the limit question of
+Erd\H{o}s~\cite[p.~81]{Erd72} and Erd\H{o}s and Szemer\'edi~\cite{ES76} (the
+limit variant of Erd\H{o}s Problem~490~\cite{Blo26}) unconditionally. Two
+questions remain open: determining the exact numerical value of $L$, and
+deciding whether $L = L_*$. As shown in Section~\ref{sec:transfer}, the
+equality $L = L_*$ holds if and only if the optimal rough-prime partition
+factor $\kappa$ in~\eqref{eq:phi-upper} and~\eqref{eq:phi-lower} never exceeds
+$1 + o(1)$ as $Y, N \to \infty$; our convergence proof avoids bounding
+$\kappa \le 1 + o(1)$ directly and instead establishes the transfer inequality
+$(\kappa - \varepsilon) L_*(Y, K) \le \liminf_{N' \to \infty} g(N')$, which
+equates $\limsup_{N \to \infty} g(N)$ and $\liminf_{N \to \infty} g(N)$
+regardless of whether $L = L_*$ or $L > L_*$.
+
+\subsection*{Organization of the paper}
+Section~\ref{sec:reduction} presents the effective upper bound, uniform
+$(Y, K)$-separation, and the two-sided Abel-summation bridge to $L_*(Y, K)$.
+Section~\ref{sec:pnt} establishes the fourth-power logarithmic prime number
+theorem and Mertens asymptotics. Section~\ref{sec:volterra} gives the explicit
+$(3, 256)$ and $(3, 2048)$ staircase profiles and develops the continuous
+step-Volterra operator and coarsened-mesh upper bound.
+Section~\ref{sec:regularity} proves heavy-side logarithmic total-variation
+regularity via Fourier inversion and Tur\'an--Kubilius variance estimates.
+Section~\ref{sec:transfer} constructs the compound-Poisson operator, the
+irrational-rotation heavy-prime allocation, and the four-zone scale transfer,
+completing the proofs of $L_* \le \liminf_{N \to \infty} g(N)$ and
+Theorem~\ref{thm:limit}. Section~\ref{sec:data} provides numerical tables and
+the complete Lean~4 declaration inventory.
+
+\section{Effective upper bound, prime separation, and Abel summation}\label{sec:reduction}
+
+\subsection{Quantitative upper bound and elementary prime bounds}\label{subsec:upper}
+
+For each integer $N$, the set of values in~\eqref{eq:MN} is finite and
+nonempty (attaining $0$ at $A = B = \emptyset$), so $M(N)$ is attained by some
+admissible pair $(A, B)$ in $\{1, \dots, N\}$. Elementary central-binomial
+estimates give
+$\vartheta(x) = \sum_{p \in \cP(x)} \log p \le (2 \log 2) x$ for $x \ge 1$
+(\leandecl{chebyshevTheta}) and
+$\sum_{p \in \cP(x)} (\log p) / p \le 2 \log x + O(1)$ for $x \ge 2$, while
+the Mertens product satisfies $P_W > 0$ for all $W$ and
+$P_W^{-1} \le 65 \log W$ for all $W \ge 2$. Carrying out the bipartite
+multiplicative-collision proof of Szemer\'edi~\cite{Sze76} with explicit
+dyadic prime-factorization strata and Cauchy--Schwarz inequalities at every
+step yields $\lvert A\rvert \lvert B\rvert \le 11000000 \, N^2 / \log N$ for
+all $N \ge 2$ and every admissible pair $(A, B)$ in $\{1, \dots, N\}$, proving
+Theorem~\ref{thm:upper} and in particular $0 \le g(N) \le 11000000$ for all
+$N \ge 2$.
+
+\subsection{Uniform prime separation and \texorpdfstring{$(Y, K)$}{(Y, K)}-reduction}\label{subsec:sep}
+
+A pair $(A, B)$ is \emph{$Y$-prime-separated} (\leandecl{IsPrimeSep}) if no
+prime $p > Y$ divides both a member of $A$ and a member of $B$. Given an
+admissible pair $(A, B)$ in $\{1, \dots, N\}$, divide $(Y, N]$ into a medium
+range $(Y, Z]$ and an upper range $(Z, N]$ decomposed into dyadic blocks. For
+each prime $p > Y$, the quotient fibers
+$A_p = \{a / p : a \in A,\; p \mid a\}$ and
+$B_p = \{b / p : b \in B,\; p \mid b\}$ form an admissible pair in
+$\{1, \dots, \lfloor N / p\rfloor\}$, and for distinct shared primes $p \neq q$
+the sets $A_p \times B_q$ and $A_q \times B_p$ cannot collide after scaling by
+$p q$. Deleting from $A$ all multiples of every prime $p > Y$ for which
+$\lvert A_p\rvert / \lvert A\rvert \le \lvert B_p\rvert / \lvert B\rvert$, and
+deleting from $B$ all multiples of each remaining shared prime $p > Y$,
+produces an admissible $Y$-prime-separated subpair $(A_1, B_1)$ with
+$(\lvert A\rvert \lvert B\rvert - \lvert A_1\rvert \lvert B_1\rvert) (\log N) /
+N^2 \le 220000000 / (Y^{1 / 3} \sqrt{\log Y})$ whenever $Y \ge 10000$ and
+$N \ge \max(\lceil e^{11000}\rceil, \lceil \exp(Y^{1 / 3})\rceil)$.
+
+Next, decompose each positive integer $n = s_Y(n) r_Y(n)$ into its $Y$-smooth
+part $s_Y(n) = \prod_{p \mid n,\, p \le Y} p^{v_p(n)}$ (\leandecl{smoothPart})
+and its $Y$-rough cofactor $r_Y(n)$. Call $(A', B')$
+\emph{$(Y, K)$-separated} at scale $N$ (\leandecl{IsSepYK}) if it is
+admissible, $Y$-prime-separated, and obeys $s_Y(a) \le K$ and $s_Y(b) \le K$
+for all $a \in A'$ and $b \in B'$. For each $Y$-smooth integer $s > K$, the
+fiber $A_1^{(s)} = \{a / s : a \in A_1,\; s_Y(a) = s\}$ lies in
+$\{1, \dots, \lfloor N / s\rfloor\}$ and $(A_1^{(s)}, B_1)$ is admissible. On
+$K < s \le N^{1 / 2}$, an asymmetric form of Theorem~\ref{thm:upper} bounds
+$\lvert A_1^{(s)}\rvert \lvert B_1\rvert$ by
+$O(((1 + \log s) / s) N^2 / \log N + N)$, while the bound
+$\lvert A_1^{(s)}\rvert \le N / s < N^{3 / 4} s^{-1 / 2}$ (for
+$s > N^{1 / 2}$) together with convergence of
+$\sum_{s\ Y\text{-smooth}} s^{-1 / 2} = \prod_{p \in \cP(Y)}
+(1 - p^{-1 / 2})^{-1}$ controls both the large-$s$ tail and the lower-order
+$O(N)$ terms. By convergence of
+$\sum_{s\ Y\text{-smooth}} (1 + \log s) / s$, choosing $K_0 = K_0(Y, \eta) \ge 1$
+sufficiently large and setting $A' = \{a \in A_1 : s_Y(a) \le K_0\}$ and
+$B' = \{b \in B_1 : s_Y(b) \le K_0\}$ yields a $(Y, K_0)$-separated subpair,
+completing Theorem~\ref{thm:sep}.
+
+\subsection{Two-sided Abel-summation bridge to \texorpdfstring{$L_*(Y, K)$}{L*(Y, K)}}\label{subsec:abel}
+
+Let $(A', B')$ be $(Y, K)$-separated at scale $N$, with $Y \ge 2$ and
+$1 \le K \le N$. Let $P_A \subseteq \cP(Y, N)$ be the set of primes $p > Y$
+dividing some element of $A'$, and put $P_B := \cP(Y, N) \setminus P_A$, so
+$\cP(Y, N) = P_A \sqcup P_B$. Writing each $a \in A'$ as $a = u r$ with
+$u = s_Y(a)$ and $r = r_Y(a) \in \cG_{P_A}(N)$, and each $b \in B'$ as
+$b = v t$ with $v = s_Y(b)$ and $t = r_Y(b) \in \cG_{P_B}(N)$, classify $r$ by
+$m = \min(K, \lfloor N / r\rfloor) \in \{1, \dots, K\}$ and $t$ by
+$l = \min(K, \lfloor N / t\rfloor) \in \{1, \dots, K\}$, so
+$r \in \cG_{P_A}(N / m) \setminus \cG_{P_A}(N / (m + 1))$ for $1 \le m < K$
+and $r \in \cG_{P_A}(N / K)$ for $m = K$. Selecting in each nonempty shell a
+cofactor $r_m$ maximizing the smooth fiber
+$U_m = \{u : u r_m \in A'\} \subseteq \cS_Y(m)$ (with $U_m = \emptyset$ on
+empty shells) and symmetrically $V_l = \{v : v t_l \in B'\} \subseteq
+\cS_Y(l)$, admissibility of $(A', B')$ ensures that $(U_m, V_l)$ is
+product-injective for every $(m, l) \in \{1, \dots, K\}^2$; thus $(U, V)$ is a
+$(Y, K)$-smooth profile. No cross-shell injectivity between $U_m \times V_l$
+and $U_{m'} \times V_{l'}$ for $(m, l) \neq (m', l')$ is required: if
+$(u_1 r_1)(v_1 t_1) = (u_2 r_2)(v_2 t_2)$, unique factorization over primes
+$p > Y$ and $P_A \cap P_B = \emptyset$ immediately force $r_1 = r_2$ and
+$t_1 = t_2$, hence $m = m'$ and $l = l'$.
+
+Summing over shells and applying Abel summation, whenever $\mu \ge 0$ satisfies
+\begin{equation}\label{eq:phi-upper}
+  \Phi_{P_A}(N / m) \, \Phi_{P_B}(N / l)
+  \le \frac{\mu P_Y N^2}{m l \log N}
+  \qquad (1 \le m, l \le K),
+\end{equation}
+we obtain
+\begin{equation}\label{eq:abel-upper}
+  \frac{\lvert A'\rvert \lvert B'\rvert \log N}{N^2}
+  \le \mu P_Y
+    \Bigl(\sum_{m = 1}^K w_m^{(K)} \lvert U_m\rvert\Bigr)
+    \Bigl(\sum_{l = 1}^K w_l^{(K)} \lvert V_l\rvert\Bigr)
+  \le \mu L_*(Y, K).
+\end{equation}
+
+Conversely, for any $(Y, K)$-smooth profile $(U, V)$, any integer
+$N' \ge \max(K, 2)$, and any disjoint subsets $P'_A, P'_B \subseteq \cP(Y, N')$,
+the pair
+\[
+  A^* := \bigsqcup_{m = 1}^K \bigl\{ u r : u \in U_m,\;
+    r \in \cG_{P'_A}(N'),\; \min(K, \lfloor N' / r\rfloor) = m \bigr\}
+\]
+and the symmetrically defined $B^*$ from $(V, P'_B)$ form an admissible pair
+in $\{1, \dots, N'\}$. Whenever factorized lower bounds
+$\Phi_{P'_A}(N' / m) \ge \alpha_A N' / m$ and
+$\Phi_{P'_B}(N' / l) \ge \alpha_B N' / l$ hold for all $1 \le m, l \le K$ with
+$\alpha_A \alpha_B \ge \nu P_Y / \log N'$ (up to negligible shell remainders
+absorbed in $\nu$), Abel summation over
+$\Phi_{P'_A}(N' / m) - \Phi_{P'_A}(N' / (m + 1))$ yields
+$\liminf_{N' \to \infty} g(N') \ge \nu L_*(Y, K)$. Similarly, extending any
+$(Y, K_1)$-smooth profile to $K_2 \ge K_1$ by setting $U_m = U_{K_1}$ for
+$K_1 < m \le K_2$ and $V_l = V_{K_1}$ for $K_1 < l \le K_2$ preserves
+$\sum_{m = 1}^{K_2} w_m^{(K_2)} \lvert U_m\rvert =
+\sum_{m = 1}^{K_1} w_m^{(K_1)} \lvert U_m\rvert$ by telescoping
+of~\eqref{eq:abel}, giving $L_*(Y, K_1) \le L_*(Y, K_2)$.
+
+\section{Fourth-power logarithmic prime number theorem and Mertens laws}\label{sec:pnt}
+
+Sections~\ref{sec:volterra}--\ref{sec:transfer} require Chebyshev and Mertens
+asymptotics with $O((\log x)^{-4})$ relative error. Using the nonvanishing of
+$\zeta(s)$ on $\{1 + i t : t \in \RR\}$, analyticity of
+$-\zeta'(s) / \zeta(s) - (s - 1)^{-1}$ on $\{\sigma + i t : \sigma \ge 1\}$,
+and quantitative Cauchy derivative estimates providing a classical zero-free
+region together with polynomial growth of $-\zeta'(s) / \zeta(s)$ in
+$\lvert t\rvert$, smoothed Mellin inversion yields an explicit fourth-power
+logarithmic prime number theorem: there exists $C_{\mathrm{pnt}} \ge 1$ such
+that
+\begin{equation}\label{eq:pnt}
+  \bigl\lvert \vartheta(x) - x \bigr\rvert
+  \le \frac{C_{\mathrm{pnt}} x}{(\log x)^4}
+  \qquad (x \ge 2).
+\end{equation}
+
+Partial summation of~\eqref{eq:pnt} against $(\log t)^{-1}$ and
+$(t \log t)^{-1}$, combined with the convergent tail of
+$\log(1 - p^{-1}) + p^{-1}$, produces sharpened forms of the classical
+theorems of Mertens~\cite{Mer74}: there exist constants
+$m_c \in [1 / 65, 1]$, $C_m \ge 1$, and $C_{m, 0} \in \RR$ such that for all
+$x \ge 2$,
+\begin{equation}\label{eq:mertens-sum}
+  \Bigl\lvert \sum_{p \in \cP(x)} \frac{1}{p} - \log \log x - C_{m, 0}
+  \Bigr\rvert \le \frac{C_m}{(\log x)^4}
+\end{equation}
+and
+\begin{equation}\label{eq:mertens-prod}
+  P_x = \frac{m_c}{\log x} \bigl(1 + \eta_M(x)\bigr)
+  \qquad \text{with} \qquad
+  \lvert \eta_M(x)\rvert \le \frac{C_m}{(\log x)^4}.
+\end{equation}
+Classically $m_c = e^{-\gamma}$ for Euler's constant $\gamma$, while the
+elementary inequality $P_x^{-1} \le 65 \log x$ gives $m_c \ge 1 / 65$ directly;
+the exact numerical value of $m_c$ is not needed because $m_c^{-1}$ in the
+source-scale upper bound cancels against $m_c^{-1}$ in the target-scale Euler
+product~\eqref{eq:euler-cancel}. Differencing~\eqref{eq:pnt}
+and~\eqref{eq:mertens-sum} across $(a, b]$ with $2 \le a < b$ gives
+\begin{equation}\label{eq:interval-mertens}
+  \Bigl\lvert \sum_{p \in \cP(a, b)} \frac{1}{p} -
+    \log \frac{\log b}{\log a} \Bigr\rvert
+  \le \frac{2 C_m}{(\log a)^4}, \qquad
+  \Bigl\lvert \sum_{p \in \cP(a, b)} \frac{\log p}{p} -
+    \log \frac{b}{a} \Bigr\rvert
+  \le \frac{4 C_{\mathrm{pnt}}}{(\log a)^3},
+\end{equation}
+together with the tail bounds
+$\sum_{p \in \cP(a, b)} p^{-1} (\log p)^{-3} \le 5 / (\log a)^3$ and
+$\sum_{p \in \cP(a, b)} (\log p) / p^2 \le 6 / a$ for all $3 \le a < b$.
+
+\section{Explicit smooth staircases and the step-Volterra upper bound}\label{sec:volterra}
+
+\subsection{Explicit lower bounds on \texorpdfstring{$L_*(3, 256)$}{L*(3, 256)} and \texorpdfstring{$L_*(3, 2048)$}{L*(3, 2048)}}\label{subsec:staircase}
+
+At $Y = 2$ and $K = 2^r$, taking
+$U_m = \{2^j : 0 \le j \le \lfloor \log_2 m\rfloor\}$ and $V_l = \{1\}$ has
+$P_2 = 1 / 2$, $\sum_{l = 1}^K w_l^{(K)} \lvert V_l\rvert = 1$, and
+$\sum_{m = 1}^{2^r} w_m^{(2^r)} \lvert U_m\rvert = \sum_{j = 0}^r 2^{-j} =
+2 - 2^{-r}$, giving $L_*(2, 2^r) \ge 1 - 2^{-(r + 1)}$ and thus $L_* \ge 1$.
+For a single prime, no static truncation family $U_m = U \cap [1, m]$,
+$V_l = V \cap [1, l]$ exceeds $1$ (at $K = 256$ the exact static maximum is
+$65535 / 65536$).
+
+Moving to $Y = 3$ gives the two-prime semigroup
+$\cS_3(K) = \{2^a 3^b \le K\}$ with $P_3 = (1 - 1 / 2)(1 - 1 / 3) = 1 / 3$
+and permits non-nested shell switching across $m$ and $l$. For $K = 256$, set
+\begin{equation}\label{eq:Um}
+  U_m := \begin{cases}
+    \{1\} & \text{if } m = 1, \\
+    \{1, 2\} & \text{if } 2 \le m \le 8, \\
+    \{4, 6, 9\} & \text{if } 9 \le m \le 256.
+  \end{cases}
+\end{equation}
+Since $\lvert U_m\rvert$ jumps by $1$ at $m = 1, 2, 9$ (with $U_9$ disjoint
+from $U_8$), telescoping of~\eqref{eq:abel} gives
+$\sum_{m = 1}^{256} w_m^{(256)} \lvert U_m\rvert = 1 + 1 / 2 + 1 / 9 =
+29 / 18$. The non-unit ratios occurring within any $U_m$ form the set
+\[
+  \cR_U = \Bigl\{ 2,\; \frac{1}{2},\; \frac{3}{2},\; \frac{2}{3},\;
+    \frac{9}{4},\; \frac{4}{9} \Bigr\},
+\]
+so $(U_m, V_l)$ is product-injective for every $1 \le m \le 256$ whenever
+$V_l \subseteq \cS_3(l)$ contains no pair $\{v, \rho v\}$ with
+$\rho \in \{2, 3 / 2, 9 / 4\}$. Along the thirteen jump thresholds
+\[
+  (l_1, \dots, l_{13})
+  = (1, 3, 4, 9, 16, 27, 32, 64, 81, 108, 128, 243, 256),
+\]
+put $V_l = V_{l_r}$ for $l_r \le l < l_{r + 1}$ ($l_{14} = 257$), where
+$V_1 = \{1\}$, $V_3 = \{1, 3\}$, $V_4 = \{1, 3, 4\}$,
+$V_9 = \{1, 3, 8, 9\}$, $V_{16} = \{1, 3, 4, 12, 16\}$,
+$V_{27} = \{1, 3, 8, 9, 24, 27\}$, $V_{32} = V_{27} \cup \{32\}$,
+$V_{64} = V_{16} \cup \{48, 54, 64\}$,
+$V_{81} = V_{27} \cup \{64, 72, 81\}$,
+$V_{108} = V_{32} \cup \{81, 96, 108\}$,
+$V_{128} = V_{108} \cup \{128\}$,
+$V_{243} = V_{81} \cup \{192, 216, 243\}$, and
+$V_{256} = V_{243} \cup \{256\}$. Notably, $V_l$ alternates between
+incompatible $\cR_U$-free configurations across successive powers of $2$ and
+$3$. Each $V_{l_r} \subseteq \cS_3(l_r)$ has cardinality $r$ and avoids
+$\cR_U$, so $(U, V)$ is a $(3, 256)$-smooth profile with
+$\sum_{l = 1}^{256} w_l^{(256)} \lvert V_l\rvert =
+\sum_{r = 1}^{13} l_r^{-1} = 116845 / 62208$ and
+\begin{equation}\label{eq:L256}
+  L_*(3, 256)
+  \ge \frac{1}{3} \cdot \frac{29}{18} \cdot \frac{116845}{62208}
+  = \frac{3388505}{3359232}
+  = 1 + \frac{29273}{3359232}.
+\end{equation}
+
+Extending the same family~\eqref{eq:Um} to $9 \le m \le 2048$ and selecting
+maximum-cardinality $\cR_U$-free subsets $V_l \subseteq \cS_3(l)$ across all
+$48$ three-smooth integers in $\{1, \dots, 2048\}$ gives a verified
+$(3, 2048)$-smooth profile with
+$\sum_{l = 1}^{2048} w_l^{(2048)} \lvert V_l\rvert = 2817479 / 1492992$ and
+\begin{equation}\label{eq:L2048}
+  L_*(3, 2048)
+  \ge \frac{1}{3} \cdot \frac{29}{18} \cdot \frac{2817479}{1492992}
+  = \frac{81706891}{80621568}
+  = 1 + \frac{1085323}{80621568}.
+\end{equation}
+Both certificates are proved in Lean~4 by pure deductive arithmetic without
+computational reflection, establishing the explicit bounds of
+Theorem~\ref{thm:smooth}.
+
+\subsection{Step-Volterra operator and coarsened-mesh upper bound}\label{subsec:volterra}
+
+To capture the contribution of rough primes $p \in (X^{\delta}, X]$ for
+$\delta \in (0, 1)$, define the finite-stage Volterra iterates
+$\cV_k(\delta, \psi) : \RR \to \RR$ (\leandecl{volterraStage}) of a bounded
+measurable density $\psi : \RR \to [0, 1]$ by $\cV_0(\delta, \psi) \equiv 0$
+and
+\begin{equation}\label{eq:volterra-iter}
+  \cV_{k + 1}(\delta, \psi)(v)
+  := \frac{1}{v} \Bigl(\psi(v) +
+    \int_{\delta}^{v - \delta} \psi(u) \, \cV_k(\delta, \psi)(v - u) \, du
+  \Bigr) \qquad (\delta < v \le 1),
+\end{equation}
+omitting the integral when $v \le 2 \delta$, with
+$\cV_{k + 1}(\delta, \psi)(v) = 0$ outside $(\delta, 1]$. Each convolution
+step decreases $v - \delta$ by at least $\delta$, so the iterates stabilize on
+$(\delta, 1]$ at $k = \lceil 1 / \delta\rceil$, and
+$\cH_{\delta}(\psi) := \cV_{\lceil 1 / \delta\rceil}(\delta, \psi)$
+(\leandecl{stepVolterra}) satisfies the exact Volterra integral equation
+\begin{equation}\label{eq:volterra-eq}
+  v \, \cH_{\delta}(\psi)(v)
+  = \psi(v) + \int_{\delta}^{v - \delta}
+    \psi(u) \, \cH_{\delta}(\psi)(v - u) \, du
+  \qquad (\delta < v \le 1).
+\end{equation}
+
+For a left-continuous step function
+$\psi = \sum_{i = 0}^{H - 1} c_i \mathbf{1}_{(z_i, z_{i + 1}]}$
+(\leandecl{stepFun}) on $\delta = z_0 < z_1 < \dots < z_H = 1$ with
+$c_i \in [0, 1]$, stage induction on~\eqref{eq:volterra-iter} yields five
+properties of $\cH_{\delta}(\psi)$: (i) $0 \le \cH_{\delta}(\psi)(v) \le
+1 / \delta$, vanishing outside $(\delta, 1]$; (ii) measurability and
+integrability; (iii) Lipschitz continuity on every half-open cell
+$(z_i, z_{i + 1}]$ with explicit constant $L(\delta) > 0$, since the
+convolution in~\eqref{eq:volterra-eq} is globally Lipschitz on $[2 \delta, 1]$
+while $\psi$ is constant on $(z_i, z_{i + 1}]$; (iv) left-continuity on $\RR$;
+and (v) exact scale covariance: for any $\lambda \ge 1$ with
+$\lambda \delta < 1$, the dilated step function
+$\widehat{\psi}(w) = \psi(w / \lambda)$ satisfies
+$\cH_{\lambda \delta}(\widehat{\psi})(\lambda v) =
+\lambda^{-1} \cH_{\delta}(\psi)(v)$ whenever $\lambda v \le 1$.
+
+Now fix $\varepsilon \in (0, 1 / 4)$ and set
+$\varepsilon_1 := \varepsilon / 5000$. Choosing a cutoff
+$\delta_N = M_0 / J \in [\delta_0 / 2, \delta_0]$ on a fine uniform
+logarithmic grid of size $J$, put $W = N^{\delta_N}$ and assign empirical
+prime densities $c_i \in [0, 1]$ to $P_A \cap (N^{z_i}, N^{z_{i + 1}}]$
+using~\eqref{eq:interval-mertens}, with complementary densities $1 - c_i$ for
+$P_B$. Factoring each $n \in \cG_{P_A}(N / m)$ as $n = b r$ with
+$b \in \langle P_{A, \mathrm{lo}}\rangle$ ($P_{A, \mathrm{lo}} = P_A \cap (Y, W]$)
+and $r \in \langle P_A \cap (W, N]\rangle$, applying the logarithmic identity
+$\log r = \sum_{p^e \parallel r} e \log p$, bounding squarefull terms via
+$\sum_{p > W} (\log p) / p^2 \le 2 / W$, and majorizing the sum over $r$ by
+$\cH_{\delta_N}(\psi_A)$ up to a single-cell shift yields, for all
+$1 \le m, l \le K$,
+\begin{equation}\label{eq:ja-jb}
+  \frac{\Phi_{P_A}(N / m) \, \Phi_{P_B}(N / l)}{P_Y (N / m)(N / l) / \log N}
+  \le m_c^{-1} \delta_N \, J_A(\log m) \, J_B(\log l) + o(1),
+\end{equation}
+where, writing $H_A = \cH_{\delta_N}(\psi_A)$ and controlling the $r = 1$ atom
+via Rankin's method when $\sum_{p \in P_{A, \mathrm{lo}}} p^{-1}$ is large,
+\begin{equation}\label{eq:ja}
+  J_A(\alpha) := E(P_{A, \mathrm{lo}})^{-1}
+    \sum_{b \in \langle P_{A, \mathrm{lo}}\rangle} \frac{1}{b} \,
+    H_A\Bigl(1 - \frac{\log b + \alpha}{\log N}\Bigr),
+\end{equation}
+with $J_B(\beta)$ defined symmetrically from $P_{B, \mathrm{lo}}$ and
+$H_B = \cH_{\delta_N}(1 - \psi_A)$. Since
+$\sum_{b \in \langle Q\rangle} b^{-1} = E(Q)$, the measure
+$\mu_Q := E(Q)^{-1} \sum_{b \in \langle Q\rangle} b^{-1} \delta_{\log b}$ is a
+probability distribution on $[0, \infty)$, so
+$0 \le J_A(\alpha), J_B(\beta) \le 1 / \delta_N$. Moreover, in the degenerate
+light-prime tail regime where $\delta_0 = s^{-2}$ (chosen with
+$240 e^4 \le s \varepsilon_1$) dominates the residual mass, a Rankin
+exponential-moment bound shows that the left-hand side of~\eqref{eq:ja-jb} is
+at most $\varepsilon$, closing the transfer estimate immediately with
+$\kappa = 0$.
+
+\section{Heavy-side logarithmic total-variation regularity}\label{sec:regularity}
+
+In~\eqref{eq:ja-jb}, the factors $J_A(\log m)$ and $J_B(\log l)$ carry distinct
+shifts $\log m$ and $\log l$, and during scale transfer the discrete law
+$\mu_Q$ must also be insensitive to bounded logarithmic translations on the
+\emph{heavy} half of the partition $P_{A, \mathrm{lo}} \sqcup P_{B, \mathrm{lo}}$,
+characterized by
+\begin{equation}\label{eq:heavy}
+  \sum_{p \in Q} \frac{1}{p}
+  \ge \frac{1}{2} \sum_{p \in \cP(Y, W)} \frac{1}{p}.
+\end{equation}
+At least one of $P_{A, \mathrm{lo}}$ and $P_{B, \mathrm{lo}}$ always
+satisfies~\eqref{eq:heavy}, and for $W \in [N^{\delta_0 / 2}, N]$ with $Y$
+fixed,~\eqref{eq:interval-mertens} gives
+$\sum_{p \in Q} p^{-1} \ge \frac{1}{2} \log \log N - O_{Y, \delta_0}(1) \to
+\infty$. Realizing $\mu_Q$ as the law of the independent sum
+$S_Q = \sum_{p \in Q} G_p \log p$ with geometric variables
+$\PP(G_p = k) = (1 - p^{-1}) p^{-k}$ ($k \ge 0$), its characteristic function
+is the Euler product
+\[
+  \widehat{\mu}_Q(\xi) = \EE\bigl[e^{i \xi S_Q}\bigr]
+  = \prod_{p \in Q} \frac{1 - p^{-1}}{1 - p^{-1 - i \xi}}
+  \qquad (\xi \in \RR).
+\]
+
+\begin{proposition}[Heavy-side shift and log-uniform regularity]\label{prop:tv}
+Fix $Y \ge 11$, $\delta_0 > 0$, $B_0 > 0$, and $0 < a_{\min} \le a_{\max}$.
+There exist $C_t \ge 8 \cdot 10^9 (1 + B_0)^{3 / 2}$ and $N_t \in \NN$ such
+that for all $N \ge N_t$, all $W \in [N^{\delta_0 / 2}, N]$, every
+$Q \subseteq \cP(Y, W)$ obeying~\eqref{eq:heavy}, every
+$\Delta \in [-B_0, B_0]$, every $a \in [a_{\min}, a_{\max}]$, and every
+measurable function $F : \RR \to [0, 1]$,
+\begin{equation}\label{eq:tv-shift}
+  \bigl\lvert \EE[F(S_Q + \Delta)] - \EE[F(S_Q)] \bigr\rvert
+  \le C_t (\log \log N)^{-1 / 4},
+\end{equation}
+and, for independent random variables $U_a$ with truncated exponential density
+$(a / (a - 1)) e^{-u} \mathbf{1}_{(0, \log a)}(u)$ \textup{(}$a > 1$\textup{)}
+and $E_1$ with standard exponential density $e^{-u} \mathbf{1}_{(0, \infty)}(u)$,
+\begin{equation}\label{eq:tv-exp}
+  \bigl\lvert \EE[F(S_Q + U_a + \Delta)] - \EE[F(S_Q + E_1)] \bigr\rvert
+  \le C_t (\log \log N)^{-1 / 4}.
+\end{equation}
+\end{proposition}
+
+To prove Proposition~\ref{prop:tv}, first convolve $\mu_Q$ with a smooth
+mollifier (of Gaussian or Fej\'er type) at bandwidth
+$h = (\log \log N)^{-c}$; since
+$\lvert e^{i \xi \Delta} - 1\rvert \le \lvert \Delta\rvert \lvert \xi\rvert$,
+Fourier inversion reduces the $L^1$ shift error of the mollified measure to
+$\int_{\RR} \lvert \Delta\rvert \lvert \xi\rvert \lvert \widehat{\mu}_Q(\xi)\rvert
+\widehat{K}(h \xi) \, d\xi$. The factor bound
+$\lvert (1 - p^{-1}) / (1 - p^{-1 - i \xi})\rvert \le
+\exp(-c_0 p^{-1}(1 - \cos(\xi \log p)))$ together with the fourth-power PNT
+bound~\eqref{eq:pnt} rules out coherent alignment of $\xi \log p$ modulo
+$2 \pi$ away from $\xi = 0$, giving power decay in $\log N$ on intermediate
+frequencies and $(1 + \xi^2 \sigma_Q^2)^{-1 / 2}$ decay near $0$ (with
+$\sigma_Q^2 = \sum_{p \in Q} p^{-1} (\log p)^2$). Next, to upgrade smoothed
+regularity to unsmoothed total-variation bounds valid uniformly over all
+measurable $F : \RR \to [0, 1]$ (including across jumps of $H_B$), split off
+an auxiliary smoothing subset $Q_0 \subseteq Q$ and apply a variance inequality
+of Tur\'an~\cite{Tur34} and Kubilius~\cite{Kub64} so that the conditional
+kernel concentrates near a smooth exponential density, yielding the
+$(\log \log N)^{-1 / 4}$ rate in~\eqref{eq:tv-shift} and~\eqref{eq:tv-exp}.
+
+Assuming by symmetry that $P_{B, \mathrm{lo}}$ satisfies~\eqref{eq:heavy},
+applying~\eqref{eq:tv-shift} to $\Delta = \log l - \log m$
+($\lvert \Delta\rvert \le \log K$) and
+$F = \delta_N H_B(1 - (\cdot + \log m) / \log N) \in [0, 1]$ yields
+$\lvert J_B(\log l) - J_B(\log m)\rvert \le \varepsilon_1$ for all
+$1 \le m, l \le K$. Selecting $m_* \in \{1, \dots, K\}$ maximizing
+$J_A(\log m) J_B(\log m)$ and setting
+$\kappa := m_c^{-1} \delta_N J_A(\log m_*) J_B(\log m_*)$, the bound
+$m_c^{-1} \delta_N J_A(\log m) \le 65$ implies~\eqref{eq:phi-upper} for all
+$1 \le m, l \le K$ simultaneously with $\mu = \kappa + \varepsilon$ (where
+$\varepsilon = 5000 \varepsilon_1$). When $\kappa \le \varepsilon$, the lower
+transfer bound $(\kappa - \varepsilon) L_*(Y, K) \le 0 \le
+\liminf_{N' \to \infty} g(N')$ holds trivially; we therefore assume
+$\varepsilon < \kappa \le 130$.
+
+\section{Compound-Poisson scale transfer and proof of convergence}\label{sec:transfer}
+
+\subsection{Compound-Poisson operator and source/target couplings}\label{subsec:cpo}
+
+For a measurable set $U \subseteq [c, 1]$ ($c > 0$) and a bounded measurable
+function $f : \RR \to \RR$, define the compound-Poisson expectation $\cE_U[f]$
+with L\'evy measure $\nu_U(du) = \mathbf{1}_U(u) u^{-1} du$ by
+\[
+  \cE_U[f] := e^{-\Lambda(U)} \Bigl(f(0) +
+    \sum_{k = 1}^{\infty} \frac{1}{\Gamma(k + 1)}
+    \int_{U^k} f(u_1 + \dots + u_k) \,
+    \frac{du_1 \dots du_k}{u_1 \dots u_k}\Bigr), \qquad
+  \Lambda(U) := \int_U \frac{du}{u}.
+\]
+The operator $\cE_U$ is linear and monotone with $\cE_U[1] = 1$, factors across
+disjoint unions as
+$\cE_{U_1 \sqcup U_2}[f] = \cE_{U_1}[x \mapsto \cE_{U_2}[y \mapsto f(x + y)]]$,
+and satisfies $\lvert \cE_{U_1}[f] - \cE_{U_2}[f]\rvert \le
+2 M \Lambda(U_1 \triangle U_2)$ whenever $\lvert f\rvert \le M$. Two couplings
+bridge $\cE_U$ and prime semigroups:
+
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+\item \emph{Source-scale bridge at $N$.} Enumerate $\cP(Y, W)$ as
+  $p_0 < p_1 < \dots < p_{S - 1}$ and define
+  $u_0 < u_1 < \dots < u_S = \delta_N$ downward from $u_S = \delta_N$ by
+  $u_s = (1 - p_s^{-1}) u_{s + 1}$. On each cell $I_s = (u_s, u_{s + 1}]$, the
+  L\'evy mass is $\int_{u_s}^{u_{s + 1}} u^{-1} du = -\log(1 - p_s^{-1})$, so
+  the compound-Poisson jump count reproduces the geometric law of $G_{p_s}$,
+  while $u_s / \delta_N = \prod_{s \le j < S} (1 - p_j^{-1}) =
+  ((\log p_s) / \log W)(1 + O((\log p_s)^{-4}))$ by~\eqref{eq:mertens-prod}
+  aligns $u_s$ with $(\log p_s) / \log N$ up to a bounded dilation
+  $\lambda \in [1, 4 / 3]$ (satisfying $\lambda^{-1} \ge 1 - \varepsilon_1$
+  via Dickman-scale exponential truncation $e^{-D} \le \delta_0 \varepsilon_1 / 4$)
+  and cubic-log remainders bounded by $2(20 C_m + 2560) / (\log Y)^3$, with
+  quadratic reciprocal variance $\sum_{s < S} p_s^{-2} \le 2 / Y$. Setting
+  $U_A = \bigcup_{p_s \in P_{A, \mathrm{lo}}} I_s$ and
+  $U_B = \bigcup_{p_s \in P_{B, \mathrm{lo}}} I_s$, rescaling to
+  $\widehat{u}_s = \lambda u_s$, $\widehat{\delta} = \lambda \delta_N$,
+  $\widehat{z}_i = \lambda z_i$, and $\widehat{U}_A, \widehat{U}_B \subseteq
+  (\widehat{u}_0, \widehat{\delta}]$, and combining~\eqref{eq:tv-exp} on the
+  heavy side $B$ with Fubini exponential-shift averaging and scale covariance
+  of $\cH_{\delta}$ yields, for $0 < \widehat{\tau} \le e^{-D} \widehat{u}_0$
+  sufficiently small,
+  \[
+    \cE_{\widehat{U}_A}\bigl[H_{\widehat{A}}(1 - \cdot)\bigr]
+    \ge \lambda^{-1}\bigl(J_A(\log m_*) - 2 \varepsilon_1\bigr), \quad
+    \cE_{(\widehat{\tau}, \widehat{u}_0] \cup \widehat{U}_B}
+      \bigl[H_{\widehat{B}}(1 - \cdot)\bigr]
+    \ge \lambda^{-1}\bigl(J_B(\log m_*) - 4 \varepsilon_1\bigr).
+  \]
+\item \emph{Target-scale realization at all large $N'$.} For any finite
+  disjoint union $U = \bigsqcup_{t = 0}^{T - 1} (c_t, d_t] \subseteq (0, 1)$
+  and $Q_2(N') = \bigsqcup_{t = 0}^{T - 1} \cP((N')^{c_t}, (N')^{d_t}]$, the
+  Mertens bound~\eqref{eq:interval-mertens} gives the prime-reciprocal limit
+  $\sum_{p \in \cP((N')^a, (N')^b]} p^{-1} \to \log(b / a) = \int_a^b u^{-1} \, du$
+  on every subinterval $(a, b] \subseteq (c_t, d_t]$, so for every
+  lower-regularized test function $g : [0, 1] \to [0, B]$ and all
+  $N' \ge N'_0$,
+  \begin{equation}\label{eq:target-cpo}
+    E(Q_2(N'))^{-1} \sum_{b \in \cG_{Q_2(N')}(N')} \frac{1}{b} \,
+      g\Bigl(\frac{\log b}{\log N'}\Bigr)
+    \ge \cE_U[g] - \varepsilon_1.
+  \end{equation}
+\end{enumerate}
+Replacing $H_{\widehat{A}}$ and $H_{\widehat{B}}$ by their lower envelopes
+$H^-_{\eta_0}(w) = \inf_{u \in I(w)} H(u)$ on
+$I(w) = [\max(w - \eta_0, 0), \min(w + \eta_0, 1)]$ ($w \le 1$) with $\eta_0 = 2 R_1 \widehat{\tau}$,
+piecewise Lipschitz continuity off the mesh $\{\widehat{z}_0, \dots, \widehat{z}_H\}$
+and a compound-Poisson boundary-hitting estimate (using the bounded-density
+smoothing jump on $(e^{-D} \widehat{u}_0, \widehat{u}_0]$) shrink the
+additional loss to at most $\varepsilon_1$ on $A$ and $2 \varepsilon_1$ on $B$
+once $\widehat{\tau}$ is small enough.
+
+\subsection{Irrational-rotation allocation in the heavy zone}\label{subsec:rotation}
+
+To split $\cP((N')^{\widehat{\delta}}, N'] = P_{A, 3} \sqcup P_{B, 3}$ so as to
+realize both Volterra profiles $H_{\widehat{A}} =
+\cH_{\widehat{\delta}}(\psi_{\widehat{A}})$ and $H_{\widehat{B}} =
+\cH_{\widehat{\delta}}(1 - \psi_{\widehat{A}})$ simultaneously for every large
+$N'$, enumerate the primes of each cell
+$\cP((N')^{\widehat{z}_i}, (N')^{\widehat{z}_{i + 1}}]$ ($0 \le i < H$) by
+index $r$ and place the $r$-th prime in $P_{A, 3}$ if $\{r \sqrt{2}\} \in
+[0, c_i)$ and in $P_{B, 3}$ otherwise. The Diophantine bound
+$\lvert q \sqrt{2} - p\rvert \ge 1 / (2 \sqrt{2} q)$ ($q \ge 1$, $p \in \ZZ$)
+gives uniform $O(M^{-1 / 2} \log M)$ discrepancy for $\{\{r \sqrt{2}\}\}_{r = 1}^M$,
+so partial summation with~\eqref{eq:interval-mertens} yields
+\[
+  \sum_{p \in P_{A, 3} \cap ((N')^a, (N')^b]} \frac{\log p}{p}
+  = c_i (b - a) \log N' + o(\log N')
+\]
+on every $(a, b] \subseteq (\widehat{z}_i, \widehat{z}_{i + 1}]$, and
+similarly with $1 - c_i$ for $P_{B, 3}$. Inducting along the stages
+of~\eqref{eq:volterra-iter} over squarefree products yields
+$\sigma_0 \in (0, \eta_0 / 8]$ such that for all large $N'$ and all
+$Z \in [(N')^{\widehat{\delta} + \sigma_0}, N']$, putting
+$v = (\log Z) / \log N'$,
+\begin{equation}\label{eq:zone3}
+  \Phi_{P_{A, 3}}(Z)
+  \ge \bigl(H^-_{\widehat{A}, \sigma_0}(v) - \varepsilon_1\bigr)
+    \frac{Z}{\log N'}, \qquad
+  \Phi_{P_{B, 3}}(Z)
+  \ge \bigl(H^-_{\widehat{B}, \sigma_0}(v) - \varepsilon_1\bigr)
+    \frac{Z}{\log N'}.
+\end{equation}
+
+\subsection{Four-zone assembly and cancellation of \texorpdfstring{$m_c$}{mc}}\label{subsec:fourzone}
+
+For large $N'$, partition $\cP(Y, N')$ into four disjoint logarithmic zones:
+(1) $P_{A, 1} = \cP(Y, (N')^{\widehat{\tau}}]$ (placed wholly in $P'_A$; for
+$e^{-R_1} \le \varepsilon_1 / 2$, Rankin's bound gives
+$\sum_{a \in \cG_{P_{A, 1}}((N')^{R_1 \widehat{\tau}})} a^{-1} \ge
+(1 - \varepsilon_1) E(P_{A, 1})$ with normalized log shift at most
+$R_1 \widehat{\tau} = \eta_0 / 2$); (2) the gap
+$\cP((N')^{\widehat{\tau}}, (N')^{\widehat{u}_0}]$ (placed wholly in
+$P_{B, 2}$); (3) the blocks $\cP((N')^{\widehat{u}_s}, (N')^{\widehat{u}_{s + 1}}]$
+($0 \le s < S$), assigned to $P_{A, 2}$ when $p_s \in P_{A, \mathrm{lo}}$ and
+to $P_{B, 2}$ when $p_s \in P_{B, \mathrm{lo}}$; and (4) the heavy partition
+$\cP((N')^{\widehat{\delta}}, N'] = P_{A, 3} \sqcup P_{B, 3}$ of
+Section~\ref{subsec:rotation}. Put
+$P'_A = P_{A, 1} \cup P_{A, 2} \cup P_{A, 3}$ and
+$P'_B = P_{B, 2} \cup P_{B, 3}$. Since
+$P_{A, 1} \sqcup P_{A, 2} \sqcup P_{B, 2} = \cP(Y, (N')^{\widehat{\delta}})$,
+multiplicativity and~\eqref{eq:mertens-prod} give
+\begin{equation}\label{eq:euler-cancel}
+  E(P_{A, 1}) \, E(P_{A, 2}) \, E(P_{B, 2})
+  = \frac{P_Y}{P_{(N')^{\widehat{\delta}}}}
+  \ge (1 - \varepsilon_1) P_Y \, m_c^{-1} \, \widehat{\delta} \log N'.
+\end{equation}
+
+For each $1 \le m \le K$, unique factorization injects triples
+$(a, b, c)$ with $a \in \cG_{P_{A, 1}}((N')^{R_1 \widehat{\tau}})$,
+$b \in \cG_{P_{A, 2}}(N' / (m a))$, and
+$c \in \cG_{P_{A, 3}}(N' / (m a b))$ into $\cG_{P'_A}(N' / m)$. Once
+$(\log K) / \log N' + R_1 \widehat{\tau} < \frac{5}{8} \eta_0$, since
+$\sigma_0 \le \eta_0 / 8$, monotonicity
+$H^-_{\sigma_0}(1 - (\log(m a b)) / \log N') \ge
+H^-_{\eta_0}(1 - (\log b) / \log N')$ decouples $b$ from $(m, a)$, so
+combining~\eqref{eq:target-cpo} and~\eqref{eq:zone3} yields
+\begin{equation}\label{eq:factor-lb}
+  \Phi_{P'_A}(N' / m)
+  \ge (1 - \varepsilon_1) E(P_{A, 1}) E(P_{A, 2}) I'_A
+    \frac{N'}{m \log N'}, \qquad
+  \Phi_{P'_B}(N' / l)
+  \ge E(P_{B, 2}) I'_B \frac{N'}{l \log N'},
+\end{equation}
+with $I'_A \ge \lambda^{-1} J_A(\log m_*) - 4 \varepsilon_1$ and
+$I'_B \ge \lambda^{-1} J_B(\log m_*) - 6 \varepsilon_1$. Multiplying the two
+bounds in~\eqref{eq:factor-lb} and substituting~\eqref{eq:euler-cancel} with
+$\widehat{\delta} = \lambda \delta_N$ and
+$\lambda^{-1} \ge 1 - \varepsilon_1$ cancels $m_c^{-1}$ identically against
+$\kappa = m_c^{-1} \delta_N J_A(\log m_*) J_B(\log m_*)$, giving
+\begin{equation}\label{eq:phi-lower}
+  \Phi_{P'_A}(N' / m) \, \Phi_{P'_B}(N' / l)
+  \ge (1 - \varepsilon_1)^2 P_Y m_c^{-1} (\lambda \delta_N) I'_A I'_B
+    \frac{(N')^2}{m l \log N'}
+  \ge (\kappa - \varepsilon) \frac{P_Y (N')^2}{m l \log N'}
+\end{equation}
+for all $1 \le m, l \le K$ and all large $N'$, whence
+$(\kappa - \varepsilon) L_*(Y, K) \le \liminf_{N' \to \infty} g(N')$ by
+Section~\ref{subsec:abel}. Together with the degenerate case, we obtain the
+full scale-transfer theorem: for every $\varepsilon \in (0, 1 / 4)$ there
+exists $Y_1 \ge 11$ such that for all $Y \ge Y_1$ and $K \ge 1$ there exists
+$N_2 \ge K$ such that for every $N \ge N_2$ and every partition
+$\cP(Y, N) = P_A \sqcup P_B$, some $\kappa \in [0, 130]$
+satisfies~\eqref{eq:phi-upper} with $\mu = \kappa + \varepsilon$ and
+$(\kappa - \varepsilon) L_*(Y, K) \le \liminf_{N' \to \infty} g(N')$.
+
+\subsection{Completion of the proofs of Theorems~\ref{thm:smooth} and~\ref{thm:limit}}\label{subsec:finish}
+
+\begin{proof}[Proof of $L_* \le \liminf_{N \to \infty} g(N)$ and
+  Theorem~\ref{thm:limit}]
+Fix $Y \ge 2$, $K \ge 1$, and $\tau, \delta \in (0, 1 / 4)$. For large $N$,
+partition $\cP(Y, N)$ into $P_A = \cP(N^{1 - \tau}, N)$ and
+$P_B = \cP(Y, N^{1 - \tau})$. On side $A$, for $1 \le m \le K$ we have
+$\cP(N^{1 - \tau}, N / m) \subseteq \cG_{P_A}(N / m)$, so~\eqref{eq:pnt} gives
+$\Phi_{P_A}(N / m) \ge (1 - \delta) N / (m \log N)$. On side $B$, with
+$Q_Y = \prod_{p \in \cP(Y)} p$, periodicity modulo $Q_Y$ yields
+$\lvert \{n \le Z : \gcd(n, Q_Y) = 1\}\rvert = P_Y Z + O(Q_Y)$; subtracting
+multiples of each $p \in \cP(N^{1 - \tau}, N / l)$ and
+applying~\eqref{eq:interval-mertens} yields
+\[
+  \Phi_{P_B}(N / l) \ge \bigl(1 + \log(1 - \tau) - \delta\bigr) P_Y \frac{N}{l}
+  \qquad (1 \le l \le K).
+\]
+Section~\ref{subsec:abel} gives
+$(1 - \delta)(1 + \log(1 - \tau) - \delta) L_*(Y, K) \le
+\liminf_{N \to \infty} g(N)$; setting $\tau = \delta = (n + 5)^{-1} \to 0$ and
+taking the supremum over $Y \ge 2$ and $K \ge 1$ proves
+$L_* \le \liminf_{N \to \infty} g(N)$.
+
+Finally, set $L := \liminf_{N \to \infty} g(N) \in [1, 11000000]$ and let
+$\delta > 0$. Choose $\eta = \min(1 / 4, \delta / 3) > 0$ and
+$\varepsilon = \eta / 22000000 \in (0, 1 / 4)$. Take $Y_0 \ge 10000$ from
+Theorem~\ref{thm:sep} for $\eta$, take $Y_1 \ge 11$ from scale transfer for
+$\varepsilon$, and set $Y = \max(Y_0, Y_1)$. Let $(K, N_0)$ be given by
+Theorem~\ref{thm:sep} at $Y$, let $N_2 \ge K$ be given by scale transfer at
+$(Y, K)$, and pick $N_l$ with $g(N) > L - \delta$ for all $N \ge N_l$. For
+every $N \ge \max(N_0, N_2, N_l)$, choose an extremal admissible pair $(A, B)$
+with $\lvert A\rvert \lvert B\rvert = M(N)$, pass to its $(Y, K)$-separated
+subpair $(A', B')$ losing at most $\eta$, and apply scale transfer to the
+induced partition $\cP(Y, N) = P_A \sqcup P_B$ to obtain $\kappa \in [0, 130]$
+obeying~\eqref{eq:phi-upper} with $\mu = \kappa + \varepsilon$ and
+$(\kappa - \varepsilon) L_*(Y, K) \le L$. Using~\eqref{eq:abel-upper} and
+$L_*(Y, K) \le L_* \le L \le 11000000$, we obtain
+\[
+  g(N) \le \frac{\lvert A'\rvert \lvert B'\rvert \log N}{N^2} + \eta
+  \le (\kappa + \varepsilon) L_*(Y, K) + \eta
+  \le L + 2 \varepsilon L_*(Y, K) + \eta
+  \le L + 2 \eta < L + \delta.
+\]
+Hence $\lvert g(N) - L\rvert < \delta$ for all $N \ge \max(N_0, N_2, N_l)$, so
+$g(N) \to L$ as $N \to \infty$, and
+$81706891 / 80621568 \le L_*(3, 2048) \le L_* \le L \le 11000000$ by
+Theorems~\ref{thm:upper} and~\ref{thm:smooth}.
+\end{proof}
+
+\section{Numerical data and Lean 4 formalization}\label{sec:data}
+
+Table~\ref{tab:finite} displays exact values of $M(N)$ for selected $N \le 39$
+from Kitamura~\cite{Kit26} (independently verified through $N = 12$ by
+exhaustive search) alongside $g(N) = M(N) (\log N) / N^2$ rounded to six
+decimal places, illustrating the slow convergence from below due to small-scale
+truncation and prime-counting remainders. Table~\ref{tab:lower} compares exact
+rational lower bounds on $L = \lim_{N \to \infty} g(N)$ from smooth profiles.
+
+\begin{table}[ht]
+\centering
+\caption{Selected exact values of $M(N)$ for $N \le 39$~\cite{Kit26} and
+normalized densities $g(N) = M(N) (\log N) / N^2$.}\label{tab:finite}
+\small
+\begin{tabular}{@{}rrr@{\hspace{2.5em}}rrr@{}}
+\toprule
+$N$ & $M(N)$ & $g(N)$ & $N$ & $M(N)$ & $g(N)$ \\
+\midrule
+$2$  & $2$  & $0.346574$ & $15$ & $55$  & $0.661968$ \\
+$4$  & $6$  & $0.519860$ & $20$ & $98$  & $0.733954$ \\
+$6$  & $12$ & $0.597253$ & $25$ & $144$ & $0.741629$ \\
+$8$  & $20$ & $0.649825$ & $30$ & $190$ & $0.718031$ \\
+$10$ & $28$ & $0.644724$ & $35$ & $242$ & $0.702363$ \\
+$12$ & $40$ & $0.690252$ & $39$ & $286$ & $0.688875$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Certified rational lower bounds on
+$L = \lim_{N \to \infty} M(N) (\log N) / N^2$.}\label{tab:lower}
+\small
+\begin{tabular}{@{}lllr@{}}
+\toprule
+Construction & Parameters & Exact lower bound & Decimal \\
+\midrule
+Single-prime powers & $Y = 2$, $K \to \infty$ & $1$ & $1.000000$ \\
+Two-prime swap (van Doorn~\cite{Blo26}) & $p = 3, q = 5$, $K \to \infty$ & $122467 / 121875$ & $1.004857$ \\
+Three-smooth staircase~\eqref{eq:L256} & $Y = 3$, $K = 256$ & $3388505 / 3359232$ & $1.008714$ \\
+Three-smooth staircase~\eqref{eq:L2048} & $Y = 3$, $K = 2048$ & $81706891 / 80621568$ & $1.013462$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The entire proof is formally verified in Lean~4 over Mathlib in
+\texttt{Erdos490.lean} ($7{,}866$ lines, namespace \leandecl{Erdos490}),
+with sole Mathlib imports \texttt{Analysis.MellinInversion} and
+\texttt{NumberTheory.Chebyshev}, along with the two $L$-series modules
+\texttt{LSeries.Nonvanishing} and \texttt{LSeries.SumCoeff} under
+\texttt{Mathlib.NumberTheory}. Every theorem compiles at the
+default heartbeat bound with no unproved assumptions, custom axioms, or
+computational reflection tactics, relies solely on \leandecl{propext},
+\leandecl{Classical.choice}, and \leandecl{Quot.sound}, and passes independent
+kernel verification against a standalone pure-Mathlib specification module via
+Lean~4 \texttt{comparator}. Table~\ref{tab:lean} records all ten exported
+theorems in strictly ascending source order.
+
+\begin{table}[ht]
+\centering
+\caption{Correspondence between paper theorems and exported declarations in
+\texttt{Erdos490.lean} under \leandecl{Erdos490}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper result & Lean~4 theorem & Line \\
+\midrule
+Theorem~\ref{thm:upper} (effective bound) & \leandecl{szemeredi_upper_bound} & \texttt{\#L1649} \\
+Theorem~\ref{thm:upper} (asymptotic bound) & \leandecl{erdos_490_upper_bound} & \texttt{\#L1688} \\
+Theorem~\ref{thm:sep} (prime separation) & \leandecl{uniform_prime_separation} & \texttt{\#L1696} \\
+Theorem~\ref{thm:sep} ($(Y, K)$-reduction) & \leandecl{uniform_sepYK_reduction} & \texttt{\#L1799} \\
+Theorem~\ref{thm:smooth} ($K$-monotonicity) & \leandecl{smoothVarK_mono_K} & \texttt{\#L2022} \\
+Theorem~\ref{thm:smooth} ($L_*(3, 256)$ bound) & \leandecl{smoothVarK_lower_bound_256} & \texttt{\#L2449} \\
+Theorem~\ref{thm:smooth} ($L_*(3, 2048)$ bound) & \leandecl{smoothVarK_lower_bound_2048} & \texttt{\#L2453} \\
+Theorem~\ref{thm:smooth} ($L_* \le \liminf g$) & \leandecl{smoothVar_le_liminf} & \texttt{\#L7841} \\
+Theorem~\ref{thm:limit} (existence of limit) & \leandecl{erdos_490.variants.limit} & \texttt{\#L7848} \\
+Theorem~\ref{thm:limit} (two-sided bounds) & \leandecl{erdos_490_limit_bounds} & \texttt{\#L7857} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{Blo26}
+T.~F. Bloom, \emph{Erd\H{o}s Problem 490}, Erd\H{o}s Problems,
+\url{https://www.erdosproblems.com/490}.
+
+\bibitem{Erd72}
+P.~Erd\H{o}s, \emph{Extremal problems in number theory}, in \emph{Proceedings
+of the 1972 Number Theory Conference}, Univ. Colorado, Boulder, CO, 1972,
+pp.~80--86, \url{https://www.renyi.hu/~p_erdos/1972-18.pdf}.
+
+\bibitem{ES76}
+P.~Erd\H{o}s and E.~Szemer\'edi, \emph{On multiplicative representations of
+integers}, J. Austral. Math. Soc. Ser.~A \textbf{21} (1976), no.~4, 418--427,
+\url{https://doi.org/10.1017/S144678870001925X}.
+
+\bibitem{Kit26}
+K.~Kitamura, \emph{Sequence A397205}, in \emph{The On-Line Encyclopedia of
+Integer Sequences}, 2026, \url{https://oeis.org/A397205}.
+
+\bibitem{Kub64}
+J.~Kubilius, \emph{Probabilistic Methods in the Theory of Numbers}, Transl.
+Math. Monogr., vol.~11, Amer. Math. Soc., Providence, RI, 1964,
+\url{https://doi.org/10.1090/mmono/011}.
+
+\bibitem{Mer74}
+F.~Mertens, \emph{Ein Beitrag zur analytischen Zahlentheorie}, J. Reine Angew.
+Math. \textbf{78} (1874), 46--62,
+\url{https://doi.org/10.1515/crll.1874.78.46}.
+
+\bibitem{Sze76}
+E.~Szemer\'edi, \emph{On a problem of P.~Erd\H{o}s}, J. Number Theory
+\textbf{8} (1976), no.~3, 264--270,
+\url{https://doi.org/10.1016/0022-314X(76)90003-2}.
+
+\bibitem{Tur34}
+P.~Tur\'an, \emph{On a theorem of Hardy and Ramanujan}, J. London Math. Soc.
+\textbf{s1-9} (1934), no.~4, 274--276,
+\url{https://doi.org/10.1112/jlms/s1-9.4.274}.
+
+\end{thebibliography}
+
+\end{document}
